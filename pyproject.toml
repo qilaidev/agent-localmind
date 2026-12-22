@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-localmind"
+version = "0.1.0"
+description = "Read-only search over local Claude Code and Codex sessions, as a CLI and an MCP stdio server"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = []
+authors = [{ name = "qilaidev" }]
+keywords = ["claude-code", "codex", "session-history", "mcp-server", "cli", "sqlite", "fts5", "local-first", "read-only"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Text Processing :: Indexing",
+]
+
+[project.optional-dependencies]
+# Python 3.14 起标准库自带 zstd；更早的版本也可以直接使用系统里的 zstd 命令
+zstd = ["backports.zstd>=1.0; python_version < '3.14'"]
+
+[project.urls]
+Homepage = "https://github.com/qilaidev/agent-localmind"
+Issues = "https://github.com/qilaidev/agent-localmind/issues"
+
+[project.scripts]
+agent-localmind = "agent_localmind.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RET", "C4", "PIE"]

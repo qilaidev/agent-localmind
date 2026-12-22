@@ -1,0 +1,27 @@
+# 环境变量与凭证
+.env*
+!.env.example
+*.pem
+*.key
+*.session*
+tdata/
+
+# 会话记录与索引可能含有隐私，任何情况下都不入库
+*.jsonl
+*.jsonl.zst
+*.sqlite*
+*.db*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.ruff_cache/
+.coverage
+
+# macOS
+.DS_Store
