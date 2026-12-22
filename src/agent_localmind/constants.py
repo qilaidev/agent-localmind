@@ -21,7 +21,7 @@ EXIT_INTERNAL_DB_ERROR = 5
 ENV_CONFIG = "AGENT_LOCALMIND_CONFIG"
 
 # 索引结构、分词或脱敏规则变化时必须递增，旧索引会被删除重建
-INDEX_VERSION = 1
+INDEX_VERSION = 2
 
 # 工具调用与工具输出只索引开头这么多字符，避免索引体积失控
 TOOL_INDEX_CHARS = 2000

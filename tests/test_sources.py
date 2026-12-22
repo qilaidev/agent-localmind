@@ -212,6 +212,9 @@ class Rendering(unittest.TestCase):
         self.assertIn("file: a.py", text)
         self.assertIn("old:\nx\ny", text)
         self.assertIn('password: "two words"', text)
+        listed = render_value({"api_token": ["one two", "three"], "names": ["x y"]})
+        self.assertIn('api_token: "one two"\napi_token: "three"', listed)
+        self.assertIn("- x y", listed)
 
 
 if __name__ == "__main__":

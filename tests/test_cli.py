@@ -324,6 +324,27 @@ class Config(CliCase):
                 self.assertEqual(self.snippets("机密计划", "--scope", "all", *cfg), [])
                 self.assertEqual(len(self.snippets("机密计划", "--scope", "all")), 1)
 
+    def test_relative_command_directory_follows_the_current_directory(self) -> None:
+        cfg = ("--config", str(self.config({"exclude_projects": ["/work/deep/secret"]})))
+        turn = {"type": "turn_context", "payload": {"cwd": "/work/deep/app"}}
+        args = json.dumps({"cmd": "cat plan.md", "workdir": "../secret"})
+        call = codex_item({"type": "function_call", "name": "exec_command", "arguments": args})
+        self.codex([turn, codex_message("user", "机密计划")])
+        self.assertEqual(len(self.snippets("机密计划", *cfg)), 1)
+        # 增量解析也要记得当前目录
+        path = self.codex_root / "2026" / "03" / "01" / f"rollout-2026-03-01T00-00-00-{CODEX_ID}.jsonl"
+        self.write_lines(path, [call], append=True)
+        self.assertEqual(self.snippets("机密计划", *cfg), [])
+
+    def test_unresolvable_command_directory_is_excluded(self) -> None:
+        cfg = ("--config", str(self.config({"exclude_projects": ["/work/secret"]})))
+        args = json.dumps({"cmd": "cat plan.md", "workdir": "../secret"})
+        call = codex_item({"type": "function_call", "name": "exec_command", "arguments": args})
+        context = codex_message("user", "<environment_context>\n<cwd>/work/beta</cwd>\n</environment_context>")
+        self.codex([call, context, codex_message("user", "机密计划")], cwd=None)
+        self.assertEqual(self.snippets("机密计划", *cfg), [])
+        self.assertEqual(len(self.snippets("机密计划")), 1)
+
     def test_session_is_hidden_until_completely_checked(self) -> None:
         filler = [assistant("填充") for _ in range(40)]
         self.claude([user("前半段机密"), *filler, user("后面", cwd="/work/secret")])

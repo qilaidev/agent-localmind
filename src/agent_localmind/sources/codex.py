@@ -155,13 +155,12 @@ class CodexParser(SessionParser):
             self.unrecognized[f"response_item/{kind}"] += 1
 
     def _saw_workdir(self, args: object) -> None:
-        """单条命令可以指定自己的工作目录，排除规则也要考虑它。相对路径以会话目录为基准。"""
+        """单条命令可以指定自己的工作目录，排除规则也要考虑它。相对路径以当时所在的目录为基准。"""
         for key in ("workdir", "cwd", "working_directory") if isinstance(args, dict) else ():
             path = args.get(key)
             if isinstance(path, str) and path:
-                full = os.path.normpath(os.path.join(self.state.cwd or "", path))
-                if os.path.isabs(full):
-                    self._saw_cwd(full, primary=False)
+                # 还不知道所在目录时原样记下相对路径，有排除规则时按排除处理
+                self._saw_cwd(os.path.normpath(os.path.join(self.state.current_cwd, path)), primary=False)
 
     def _message(self, ts: int, item: dict[str, Any]) -> Iterator[Entry]:
         role = item.get("role")

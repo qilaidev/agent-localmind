@@ -169,6 +169,35 @@ class ConfigScope(McpCase):
         path.unlink()
         self.assertEqual(self.call_error("agent_list_sessions")["error_code"], "CONFIG_NOT_FOUND")
 
+    def test_default_config_deleted_while_running_never_widens_scope(self) -> None:
+        self.claude([user("机密", cwd="/work/secret")])
+        path = self.home / ".config" / "agent-localmind" / "config.json"
+        path.parent.mkdir(parents=True)
+        self.server = Server()
+        self.assertEqual(self.call_json("agent_list_sessions")["meta"]["total"], 1)
+        # 运行期间新建的配置同样立即生效，并且从此固定
+        path.write_text(json.dumps({"exclude_projects": ["/work/secret"]}))
+        self.assertEqual(self.call_json("agent_list_sessions")["meta"]["total"], 0)
+        path.unlink()
+        for _ in range(2):
+            self.assertEqual(self.call_error("agent_list_sessions")["error_code"], "CONFIG_NOT_FOUND")
+
+    def test_default_config_is_pinned_at_startup(self) -> None:
+        self.claude([user("机密", cwd="/work/secret")])
+        path = self.home / ".config" / "agent-localmind" / "config.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({"exclude_projects": ["/work/secret"]}))
+        call = {"name": "agent_list_sessions", "arguments": {}}
+        request = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": call}).encode()
+
+        def lines():
+            path.unlink()  # 启动之后、首次调用之前被删
+            yield request
+
+        out = io.BytesIO()
+        serve(None, lines(), out)
+        self.assertIn("CONFIG_NOT_FOUND", out.getvalue().decode())
+
 
 class OutputLimits(McpCase):
     # 每个字符在 JSON 里都要转义，是预算计算的最坏情况

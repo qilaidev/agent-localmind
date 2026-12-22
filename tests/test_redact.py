@@ -112,6 +112,39 @@ class RedactSecrets(unittest.TestCase):
         self.assert_hidden("DB_PASSWORD=ab'horse", "horse")
         self.assert_hidden("password: |\n  correct\n  horse\nnext: 1", "correct", "horse")
 
+    def test_long_unclosed_and_nested_quotes(self) -> None:
+        for size in (5, 700, 20_000):
+            body = "a " * size + "horse battery"
+            for text in (
+                f'password="{body}" next',
+                f"password='{body}' next",
+                f"password=`{body}` next",
+                rf"\"password\": \"{body}\", \"next\": 1",
+                f'tool --password "{body}" next',
+                f"- name: DB_PASSWORD\n  value: '{body}'\nnext",
+            ):
+                with self.subTest(size=size, text=text[:30]):
+                    self.assert_hidden(text, "horse", "battery")
+                    self.assertIn("next", redact(text))
+            for text in (f'password="{body}', f"password='{body}", rf"\"password\": \"{body}", f'--password "{body}'):
+                with self.subTest(size=size, text=text[:30]):
+                    self.assert_hidden(text + "\n下一行", "horse", "battery")
+                    self.assertTrue(redact(text + "\n下一行").endswith("\n下一行"))
+        self.assert_hidden('password = """\nhorse\nbattery\n"""\nnext', "horse", "battery")
+        self.assert_hidden("password = '''horse 'a' battery'''", "horse", "battery")
+        self.assert_hidden('password = """horse\nbattery', "horse", "battery")
+        self.assert_hidden('tool --password "ab\\"cd horse" run', "ab", "horse")
+        # 值里有一部分先被其他规则遮盖时，剩余部分不能漏
+        self.assert_hidden(f'password="gh{"p_"}{FAKE} horse battery"', "horse", "battery")
+        self.assert_hidden('password="{{ x }} horse battery"', "horse", "battery")
+        self.assertNotIn("horse", redact_head('password="' + "horse " * 3000 + '"', 2000))
+
+    def test_closing_quote_after_key_does_not_hide_the_rest(self) -> None:
+        for text in ('echo "token= "; ls src', 'read -p "Password: " value', 'password: ""\nnext', 'api_key="{{ vault.key }}"'):
+            with self.subTest(text=text):
+                self.assertEqual(redact(text), text)
+        self.assertIn("ls src", redact('echo "token="; ls src'))
+
     def test_headers_urls_and_flags(self) -> None:
         for text in (
             f"Authorization: Bearer {FAKE}",
@@ -194,6 +227,12 @@ class RedactSecrets(unittest.TestCase):
             "xml": "<key>" * 100_000,
             "yaml": "key: |\n x\n" * 60_000,
             "zh": "密码 " * 100_000,
+            "open_quotes": 'token="' * 60_000,
+            "escaped_open": 'token=\\"a' * 60_000,
+            "triple": 'token="""a' * 60_000,
+            "backslashes": 'token="' + "\\" * 400_000,
+            "placeholder": "token=your-" + ")" * 200_000 + "x",
+            "cli": '--password " ' * 60_000,
         }
         for name, text in samples.items():
             with self.subTest(name=name):

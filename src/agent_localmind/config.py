@@ -156,7 +156,8 @@ class AppConfig:
         """
         if not self.restricts_projects:
             return "ok"
-        if self._exclude and any(is_under(c, self._exclude) for c in seen):
+        # 无法还原成绝对路径的目录可能就在排除范围内
+        if self._exclude and any(not os.path.isabs(c) or is_under(c, self._exclude) for c in seen):
             return "denied"
         if primary is None:
             return "unknown"

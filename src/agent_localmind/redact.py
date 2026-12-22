@@ -18,7 +18,7 @@ def _label(name: str) -> str:
 
 # 这些值只是类型名、占位符或变量引用，不是真实凭证
 _PLACEHOLDER = re.compile(
-    r"^(?:\*+|x{3,}|\.{3,}|…+|<[^<>]*>|(?-i:\$[A-Z_][A-Z0-9_]*|\$[a-z_]+)|\$\{[\w.]+\}|\{\{.*|%\(?\w*\)?s"
+    r"^(?:\*+|x{3,}|\.{3,}|…+|<[^<>]*>|(?-i:\$[A-Z_][A-Z0-9_]*|\$[a-z_]+)|\$\{[\w.]+\}|\{\{(?:[^{}]*\}\})?|%\(?\w*\)?s"
     r"|null|none|nil|undefined|true|false|string|str|number|int|integer|bool|boolean|bytes|object|any"
     r"|optional\S*|required|your[-_]\S*)[\],;:)}|?]*$",
     re.IGNORECASE,
@@ -34,15 +34,26 @@ _SMALL_NUMBER = re.compile(r"^\d{1,8}[\],;:)}]*$")
 # 命中任一提示词才执行对应正则，保证大文本也够快
 Rule = tuple[tuple[str, ...], re.Pattern[str], Callable[[re.Match[str]], str]]
 
-# 带引号时取整个引号内的内容，否则取到空白为止
-_VALUE = (
-    r"(\"[^\"\n]{0,1024}\"|'[^'\n]{0,1024}'|\\{1,3}\"(?:(?!\\{1,3}\")[^\n]){0,1024}\\{1,3}\""
-    r"|(?![-\"'\\])[^\s\"',}]+|[\"'][^\s\"']+)"
+# 带引号的值，长度不设上限。找不到结束引号时取到行尾，三引号取到全文末尾，不能只遮开头。
+# 例外是引号后面紧跟空白或分隔符，例如 echo "token="; ls，那其实是外层字符串的结束引号。
+_QUOTED = (
+    r"\"{3}[^\"]*(?:\"(?!\"\")[^\"]*)*(?:\"{3}|\Z)"
+    r"|'{3}[^']*(?:'(?!'')[^']*)*(?:'{3}|\Z)"
+    r"|\"[^\"\\\n]*(?:\\.[^\"\\\n]*)*\""
+    r"|'[^'\\\n]*(?:\\.[^'\\\n]*)*'"
+    r"|\\{1,3}\"[^\\\n]*(?:\\(?!\\{0,2}\")[^\\\n]*)*\\{1,3}\""
+    r"|(?:[\"']|\\{1,3}\")(?![\s;,)&|\]}>\\\"'])[^\n]*"
 )
+# 没有引号时取到空白为止
+_VALUE = r"(" + _QUOTED + r"|(?![-\"'\\])[^\s\"',}]+|[\"'][^\s\"']+)"
+
+# 已经遮盖过的值，或者只有标点、没有实际内容
+_MASKED = re.compile(r"(?:\[REDACTED:\w+\])?[\],;:)}|?&]*")
 
 
-def _is_masked(value: str) -> bool:
-    return value.startswith(_MARK)
+def _is_harmless(value: str) -> bool:
+    """已经遮盖过，或者只是占位符。占位符都很短，长文本一律不算。"""
+    return bool(_MASKED.fullmatch(value)) or (len(value) <= 128 and bool(_PLACEHOLDER.match(value)))
 
 
 def _split_quotes(value: str) -> tuple[str, str, str]:
@@ -159,7 +170,7 @@ def _keep_prefix(name: str) -> Callable[[re.Match[str]], str]:
 
     def repl(m: re.Match[str]) -> str:
         head, core, tail = _split_quotes(m.group(2))
-        if not core or _is_masked(core) or _PLACEHOLDER.match(core):
+        if not core or _is_harmless(core):
             return m.group(0)
         return f"{m.group(1)}{head}{_label(name)}{tail}{m.group(0)[m.end(2) - m.start() :]}"
 
@@ -266,8 +277,7 @@ _ASSIGNMENT = re.compile(
     r"(?:[_-](?:base|prod|production|dev|staging|test|live|old|new|primary|secondary|main|backup|default|v?\d{1,3})(?![A-Za-z0-9])"
     r"|(?-i:(?<=[A-Z])_[A-Z0-9_]{1,24}))?)"
     r"(?P<sep>(?:\\{0,3}[\"'`])?\]?\*{0,3}\s{0,4}(?:[!=]==?|:=|=>|[:=：])\s{0,4}\*{0,3}\s{0,2})"
-    r"(?P<value>\"(?:[^\"\\\n]|\\.){0,1024}\"|'(?:[^'\\\n]|\\.){0,1024}'|`[^`\n]{0,1024}`"
-    r"|\\{1,3}\"(?:(?!\\{1,3}\").){0,1024}\\{1,3}\""
+    r"(?P<value>" + _QUOTED + r"|`[^`\n]*`|`(?![\s;,)&|\]}>`])[^\n]*"
     r"|(?:\\{0,3}[\"'`])?(?:[^\s\"'`]|[\"'`](?=\w))+)",
     re.IGNORECASE,
 )
@@ -277,7 +287,7 @@ _ASSIGN_HINTS = ("pass", "pwd", "secret", "token", "credential", "key", "connect
 def _sub_assignment(m: re.Match[str]) -> str:
     key, sep, value = m.group("key"), m.group("sep"), m.group("value")
     head, core, tail = _split_quotes(value)
-    if not core or _is_masked(core) or _PLACEHOLDER.match(core):
+    if not core or _is_harmless(core):
         return m.group(0)
     low = key.lower()
     is_password = "pass" in low or "pwd" in low

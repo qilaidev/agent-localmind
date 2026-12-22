@@ -115,11 +115,11 @@ All sessions are searched by default. To leave some projects out, create `~/.con
 | `codex_dirs` | Codex `sessions` directories. Defaults to `CODEX_HOME` or `~/.codex/sessions` |
 | `index_dir` | Where the index is stored |
 
-You can also name a config file with `--config PATH` or the `AGENT_LOCALMIND_CONFIG` environment variable. If that file is missing, invalid or contains an unknown key, the program exits with an error. It never falls back to the full scope.
+You can also name a config file with `--config PATH` or the `AGENT_LOCALMIND_CONFIG` environment variable. If that file is missing, invalid or contains an unknown key, the program exits with an error. It never falls back to the full scope. If the config in use is deleted while the MCP server is running, every call returns an error. To drop a config at the default location for good, delete it and restart the server.
 
 Directory rules cover everything below the directory. The wildcards `*` and `?` are not supported.
 
-Once an include or exclude rule is set, sessions whose directory cannot be determined are left out too. A session with new content reappears only after all of it has been checked. The rules look at working directories only. If a session running elsewhere read a file from an excluded project by its full path, that content can still be found.
+Once an include or exclude rule is set, sessions whose directory cannot be determined are left out too. A session with new content reappears only after all of it has been checked. The rules look at recorded working directories and do not analyse command text. If a command used `cd` to enter an excluded project, or read one of its files by full path, that content can still be found.
 
 After narrowing the scope, run `agent-localmind clean` once to remove the index built for the old scope.
 

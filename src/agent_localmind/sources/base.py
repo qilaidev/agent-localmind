@@ -43,6 +43,7 @@ class SessionState:
     session_id: str = ""
     cwd: str | None = None
     seen_cwds: list[str] = field(default_factory=list)
+    current_cwd: str = ""
     branch: str = ""
     custom_title: str = ""
     ai_title: str = ""
@@ -140,8 +141,10 @@ class SessionParser:
             return
         cwd = clean_text(cwd)
         st = self.state
-        if st.cwd is None and primary:
-            st.cwd = cwd
+        if primary:
+            st.current_cwd = cwd
+            if st.cwd is None:
+                st.cwd = cwd
         if cwd not in st.seen_cwds:
             st.seen_cwds.append(cwd)
 
@@ -170,6 +173,8 @@ def render_value(value: Any, indent: int = 0) -> str:
         for k, v in value.items():
             if isinstance(v, str) and is_sensitive_key(str(k)):
                 lines.append(f"{pad}{k}: {json.dumps(v, ensure_ascii=False)}")
+            elif isinstance(v, list) and v and all(isinstance(i, str) for i in v) and is_sensitive_key(str(k)):
+                lines += [f"{pad}{k}: {json.dumps(i, ensure_ascii=False)}" for i in v]
             elif isinstance(v, (dict, list)) and v:
                 lines.append(f"{pad}{k}:\n{render_value(v, indent + 1)}")
             elif isinstance(v, str) and "\n" in v:

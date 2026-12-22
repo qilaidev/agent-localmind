@@ -53,7 +53,7 @@ class IsolatedCase(unittest.TestCase):
     def claude(self, records: list[Any], *, session: str = CLAUDE_ID, folder: str = "-work-alpha", append: bool = False) -> Path:
         return self.write_lines(self.claude_root / folder / f"{session}.jsonl", records, append=append)
 
-    def codex(self, records: list[Any], *, session: str = CODEX_ID, cwd: str = "/work/beta", source: Any = "cli") -> Path:
+    def codex(self, records: list[Any], *, session: str = CODEX_ID, cwd: str | None = "/work/beta", source: Any = "cli") -> Path:
         meta = {"id": session, "cwd": cwd, "source": source, "git": {"branch": "main"}, "timestamp": "2026-03-01T00:00:00Z"}
         head = {"timestamp": "2026-03-01T00:00:00.000Z", "type": "session_meta", "payload": meta}
         path = self.codex_root / "2026" / "03" / "01" / f"rollout-2026-03-01T00-00-00-{session}.jsonl"

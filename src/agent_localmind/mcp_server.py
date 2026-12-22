@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from collections.abc import Callable
 from typing import Any, BinaryIO
 
 from . import __version__
@@ -24,6 +25,7 @@ from .constants import (
     MCP_HARD_MAX_CHARS,
     MCP_MIN_MAX_CHARS,
     MCP_REFRESH_BUDGET_SEC,
+    default_config_path,
 )
 from .errors import AgentLocalMindError, UsageError
 from .formatter import FORMATS, render
@@ -166,10 +168,9 @@ def _validate(tool: dict[str, Any], given: Any) -> dict[str, Any]:
     return args
 
 
-def call_tool(name: str, given: Any, config_path: str | None) -> str:
+def call_tool(name: str, given: Any, load_config: Callable[[], AppConfig]) -> str:
     args = _validate(_TOOLS_BY_NAME[name], given)
-    # 每次调用都重新加载配置：范围改动立即生效，配置文件被删则报错，不会放宽范围
-    cfg = AppConfig.load(config_path)
+    cfg = load_config()
     rt = Runtime(budget=MCP_REFRESH_BUDGET_SEC)
     with open_index(cfg) as conn:
         if name == "agent_read_session":
@@ -215,6 +216,16 @@ class Server:
     def __init__(self, config_path: str | None = None) -> None:
         self.config_path = config_path
         self.negotiated: str | None = None
+
+    def load_config(self) -> AppConfig:
+        """每次调用都重新加载配置，范围改动立即生效。
+
+        默认位置的配置一旦生效就固定下来，之后被删除或改名时报错，不会放宽成全量范围。
+        """
+        cfg = AppConfig.load(self.config_path)
+        if cfg.origin == "file":
+            self.config_path = str(default_config_path())
+        return cfg
 
     def handle_line(self, line: bytes) -> Any | None:
         """处理一行输入，返回要写回的对象；通知没有回复。"""
@@ -294,7 +305,7 @@ class Server:
         if not isinstance(name, str) or name not in _TOOLS_BY_NAME:
             raise _RpcError(-32602, f"Unknown tool: {str(name)[:100]}")
         try:
-            return _tool_result(call_tool(name, params.get("arguments"), self.config_path), failed=False)
+            return _tool_result(call_tool(name, params.get("arguments"), self.load_config), failed=False)
         except AgentLocalMindError as exc:
             return _tool_result(json.dumps(exc.to_dict(), ensure_ascii=False)[:MCP_MIN_MAX_CHARS], failed=True)
         except Exception as exc:  # 只报告异常类型，详情可能带有会话内容
@@ -315,8 +326,8 @@ def _tool_result(text: str, *, failed: bool) -> dict[str, Any]:
 
 def serve(config_path: str | None = None, stdin: BinaryIO | None = None, stdout: BinaryIO | None = None) -> int:
     """运行服务直到标准输入关闭。启动时先验证配置，配置有误立即退出，不等到首次调用才暴露。"""
-    AppConfig.load(config_path)
-    server = Server(os.path.abspath(os.path.expanduser(config_path)) if config_path else None)
+    server = Server(os.path.abspath(os.path.expanduser(config_path)) if config_path else config_path)
+    server.load_config()
     source, sink = stdin or sys.stdin.buffer, stdout or sys.stdout.buffer
     for line in source:
         if not line.strip():
