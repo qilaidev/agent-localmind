@@ -2,7 +2,12 @@
 
 只读检索本机 AI 编程会话的命令行工具和 MCP 服务。它把 Claude Code 和 Codex 的历史会话放进同一个本地索引，你或者你的 AI 助手可以直接问“上次那个限流是怎么改的”。
 
-**简体中文** | [English](README.en.md) | [SKILL.md](skills/agent-localmind/SKILL.md) | [LICENSE](LICENSE)
+[![CI](https://github.com/qilaidev/agent-localmind/actions/workflows/ci.yml/badge.svg)](https://github.com/qilaidev/agent-localmind/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/)
+[![MCP](https://img.shields.io/badge/MCP-stdio%20read--only-6E56CF.svg)](#接入-mcp)
+
+**简体中文** | [English](README.en.md) | [llms.txt](llms.txt) | [SKILL.md](skills/agent-localmind/SKILL.md) | [LICENSE](LICENSE)
 
 - 同时检索 Claude Code 和 Codex，也可以按工具、项目目录和时间过滤
 - 支持多关键词同时匹配，中文两字词甚至单字都能搜到
@@ -153,6 +158,11 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 ```
 
 测试只使用合成数据，并把 HOME 指向临时目录，不会读取真实会话。提交问题时请不要附上真实的会话记录。
+
+## 相关项目
+
+- [wechat-localmind](https://github.com/qilaidev/wechat-localmind)：只读提取本机微信聊天记录
+- [whatsapp-localmind](https://github.com/qilaidev/whatsapp-localmind)：只读提取 Mac 上的 WhatsApp 聊天记录
 
 ## 许可证
 

@@ -1,0 +1,43 @@
+# Agent LocalMind (`agent-localmind`)
+
+> A read-only command line tool and MCP stdio server for searching the Claude Code and Codex sessions stored on your own machine. It builds one local SQLite full-text index, supports Chinese and English keywords, masks recognized secrets by default, and makes no network requests.
+
+- Version: 0.1.0
+- License: MIT
+- Requirements: Python 3.10 or later, no runtime dependencies. macOS and Linux. Windows is untested.
+- Install: not on PyPI. Clone the repository and run `uv tool install .`
+- 中文：只读检索本机 Claude Code 和 Codex 历史会话的命令行工具和 MCP 服务，支持中文全文搜索，默认遮盖识别到的凭证。
+
+## Docs
+
+- [README (简体中文)](https://github.com/qilaidev/agent-localmind/blob/main/README.md): installation, commands, MCP setup, scope rules, privacy and known limits
+- [README (English)](https://github.com/qilaidev/agent-localmind/blob/main/README.en.md): the same content in English
+- [SKILL.md](https://github.com/qilaidev/agent-localmind/blob/main/skills/agent-localmind/SKILL.md): instructions for AI agents that call the CLI
+
+## Commands
+
+- `agent-localmind search KEYWORD...`: search messages, newest first
+- `agent-localmind sessions`: list sessions by recent activity
+- `agent-localmind show SESSION_ID`: read one session in order
+- `agent-localmind doctor [--deep]`: check the environment and print counts only
+- `agent-localmind clean`: delete the local index
+- `agent-localmind mcp-serve`: start the MCP stdio server
+
+## MCP tools
+
+- `agent_search_sessions`: search messages by keyword
+- `agent_list_sessions`: list sessions
+- `agent_read_session`: read a session from a given position
+
+Add it to Claude Code with `claude mcp add agent-localmind -- agent-localmind mcp-serve`.
+
+## Limits
+
+- Secret masking is rule based and can miss unusual formats.
+- Retrieved text enters the context of the assistant that calls the tool, and may be sent to its model provider.
+- Gemini CLI and Antigravity sessions are counted by `doctor` but not read.
+
+## Related projects
+
+- [wechat-localmind](https://github.com/qilaidev/wechat-localmind): read-only access to local WeChat history
+- [whatsapp-localmind](https://github.com/qilaidev/whatsapp-localmind): read-only access to WhatsApp history on macOS

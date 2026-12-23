@@ -2,7 +2,12 @@
 
 A read-only command line tool and MCP server for searching the AI coding sessions stored on your machine. It puts your Claude Code and Codex history into one local index, so you or your assistant can ask how that rate limiter was changed last time.
 
-[简体中文](README.md) | **English** | [SKILL.md](skills/agent-localmind/SKILL.md) | [LICENSE](LICENSE)
+[![CI](https://github.com/qilaidev/agent-localmind/actions/workflows/ci.yml/badge.svg)](https://github.com/qilaidev/agent-localmind/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/)
+[![MCP](https://img.shields.io/badge/MCP-stdio%20read--only-6E56CF.svg)](#mcp-setup)
+
+[简体中文](README.md) | **English** | [llms.txt](llms.txt) | [SKILL.md](skills/agent-localmind/SKILL.md) | [LICENSE](LICENSE)
 
 - Searches Claude Code and Codex together, with filters for tool, project directory and time
 - Matches several keywords at once, including two-character and single-character Chinese words
@@ -153,6 +158,11 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 ```
 
 Tests use synthetic data only and point HOME at a temporary directory, so they never read real sessions. Please do not attach real session files to issues.
+
+## Related projects
+
+- [wechat-localmind](https://github.com/qilaidev/wechat-localmind): read-only access to local WeChat history
+- [whatsapp-localmind](https://github.com/qilaidev/whatsapp-localmind): read-only access to WhatsApp history on macOS
 
 ## License
 

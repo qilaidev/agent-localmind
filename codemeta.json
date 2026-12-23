@@ -1,0 +1,62 @@
+{
+  "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
+  "@type": "SoftwareSourceCode",
+  "name": "Agent LocalMind",
+  "alternateName": [
+    "agent-localmind",
+    "AI 编程会话检索"
+  ],
+  "description": "Read-only search over local Claude Code and Codex sessions, as a CLI and an MCP stdio server. Supports Chinese full-text search and masks recognized secrets by default.",
+  "version": "0.1.0",
+  "datePublished": "2026-12-23",
+  "codeRepository": "https://github.com/qilaidev/agent-localmind",
+  "issueTracker": "https://github.com/qilaidev/agent-localmind/issues",
+  "url": "https://github.com/qilaidev/agent-localmind",
+  "license": "https://spdx.org/licenses/MIT",
+  "programmingLanguage": "Python",
+  "runtimePlatform": "Python 3.10+",
+  "operatingSystem": [
+    "macOS",
+    "Linux"
+  ],
+  "applicationCategory": "DeveloperApplication",
+  "developmentStatus": "active",
+  "inLanguage": [
+    "zh-Hans",
+    "en"
+  ],
+  "readme": "https://github.com/qilaidev/agent-localmind/blob/main/README.md",
+  "keywords": [
+    "claude-code",
+    "codex",
+    "session-history",
+    "mcp-server",
+    "ai-agent",
+    "full-text-search",
+    "sqlite",
+    "fts5",
+    "cli",
+    "local-first",
+    "read-only",
+    "Claude Code 历史会话搜索",
+    "Codex 会话检索"
+  ],
+  "author": {
+    "@type": "Person",
+    "name": "qilaidev",
+    "url": "https://github.com/qilaidev",
+    "sameAs": [
+      "https://qilaidav.com",
+      "https://github.com/qilaidev"
+    ]
+  },
+  "maintainer": {
+    "@type": "Person",
+    "name": "qilaidev",
+    "url": "https://github.com/qilaidev",
+    "sameAs": [
+      "https://qilaidav.com",
+      "https://github.com/qilaidev"
+    ]
+  }
+}
