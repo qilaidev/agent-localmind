@@ -17,7 +17,7 @@ from unittest import mock
 
 from helpers import CLAUDE_ID, CLAUDE_ID_2, CODEX_ID, IsolatedCase, assistant, codex_item, codex_message, user
 
-from agent_localmind import config, index, service
+from agent_localmind import cli, config, index, service
 from agent_localmind.config import AppConfig
 
 SECRET = "gh" + "p_" + "Zx9Qw8Er7Ty6Ui5Op4As3Df2Gh1Jk0LmNbVc"
@@ -736,11 +736,37 @@ class Process(CliCase):
             self.assertEqual(self.run_cli(*args)[0], 0)
         self.assertEqual([(p.read_bytes(), p.stat().st_mtime_ns) for p in paths], before)
 
-    def test_ascii_locale_and_usage_errors(self) -> None:
-        self.claude([user("中文输出")])
-        r = self.spawn("search", "中文", env={"LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"})
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("中文输出", r.stdout.decode("utf-8"))
+    def test_ascii_locale(self) -> None:
+        self.claude([user("中文输出", cwd="/work/项目")])
+        self.claude([user("中文机密", cwd="/work/机密")], session=CLAUDE_ID_2)
+        cfg = self.config({"exclude_projects": ["/work/机密"]}, name="配置.json")
+        # 只设 LC_ALL=C 是容器和定时任务的常见环境，后一种会让文件系统编码退回 ASCII
+        for extra in ({}, {"PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}):
+            for project in ("项目", "/work/项目"):
+                args = ("search", "中文", "--project", project, "--config", str(cfg))
+                r = self.spawn(*args, env={"LC_ALL": "C", **extra})
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertIn("中文输出", r.stdout.decode("utf-8"))
+            r = self.spawn("search", "机密", "--config", str(cfg), env={"LC_ALL": "C", **extra})
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertNotIn("中文机密", r.stdout.decode("utf-8"))
+
+    def test_ascii_filesystem_encoding_restarts_in_utf8_mode(self) -> None:
+        orig = ["python", "-m", "agent_localmind", "search", "\udce4\udcb8\udcad"]
+        with (
+            mock.patch.object(cli.sys, "getfilesystemencoding", return_value="ascii"),
+            mock.patch.object(cli.sys, "orig_argv", orig),
+            mock.patch.object(cli.os, "execv", side_effect=SystemExit) as execv,
+        ):
+            with self.assertRaises(SystemExit):
+                cli.main()
+            execv.assert_called_once_with(sys.executable, [sys.executable, "-X", "utf8", *orig[1:]])
+            execv.reset_mock()
+            self.assertEqual(self.run_cli("doctor")[0], 0)
+            execv.assert_not_called()
+
+    def test_usage_errors(self) -> None:
+        self.claude([user("x")])
         for args in (
             (),
             ("nope",),

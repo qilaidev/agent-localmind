@@ -173,7 +173,18 @@ def _utf8_streams() -> None:
             reconfigure(encoding="utf-8", errors="replace")
 
 
+def _ensure_utf8_mode() -> None:
+    """文件系统编码是 ASCII 时，中文参数、路径和 HOME 都会解码错误，换用 UTF-8 模式重新启动。
+
+    LC_ALL=C 时 Python 会自动启用该模式，只有再设置 PYTHONUTF8=0 才会走到这里。
+    """
+    if sys.getfilesystemencoding() == "ascii" and sys.executable:
+        os.execv(sys.executable, [sys.executable, "-X", "utf8", *sys.orig_argv[1:]])
+
+
 def main(argv: list[str] | None = None) -> int:
+    if argv is None:
+        _ensure_utf8_mode()
     _utf8_streams()
     try:
         args = _build_parser().parse_args(argv)
